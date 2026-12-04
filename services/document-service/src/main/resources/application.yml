@@ -1,8 +1,10 @@
 server:
   port: ${SERVER_PORT:8085}
 spring:
+  application:
+    name: document-service
   datasource:
-    url: ${DB_URL:jdbc:postgresql://document-db:5432/document_db}
+    url: ${DB_URL:jdbc:postgresql://localhost:5436/document_db}
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:postgres}
   jpa:

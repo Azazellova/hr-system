@@ -1,0 +1,59 @@
+package ru.hr.backend.config;
+
+import org.springframework.http.HttpMethod;
+import org.springframework.stereotype.Component;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+@Component
+public class AccessPolicy {
+    private static final Pattern EMPLOYEE_PATH = Pattern.compile("^/employees/(\\d+)$");
+    private static final Pattern EMPLOYEE_DEPARTMENT_PATH = Pattern.compile("^/employees/department/(\\d+)$");
+    private static final Pattern DEPARTMENT_PATH = Pattern.compile("^/departments/(\\d+)$");
+    private static final Pattern DOCUMENTS_PATH = Pattern.compile("^/api/employees/(\\d+)/documents(?:/.*)?$");
+    private static final Pattern DEPARTMENT_QUERY = Pattern.compile("(?:^|&)departmentId=(\\d+)(?:&|$)");
+
+    public boolean isHr(Long roleId) {
+        return RoleConstants.HR.equals(roleId);
+    }
+
+    public boolean isGet(String method) {
+        return HttpMethod.GET.matches(method);
+    }
+
+    public Long employeeIdFromPath(String method, String pathAndQuery) {
+        if (!isGet(method)) return null;
+        String path = pathOnly(pathAndQuery);
+        Matcher employee = EMPLOYEE_PATH.matcher(path);
+        if (employee.matches()) return Long.valueOf(employee.group(1));
+        Matcher documents = DOCUMENTS_PATH.matcher(path);
+        return documents.matches() ? Long.valueOf(documents.group(1)) : null;
+    }
+
+    public Long departmentIdFromPath(String method, String pathAndQuery) {
+        if (!isGet(method)) return null;
+        String path = pathOnly(pathAndQuery);
+        Matcher employeeDepartment = EMPLOYEE_DEPARTMENT_PATH.matcher(path);
+        if (employeeDepartment.matches()) return Long.valueOf(employeeDepartment.group(1));
+        Matcher department = DEPARTMENT_PATH.matcher(path);
+        if (department.matches()) return Long.valueOf(department.group(1));
+        if ("/positions".equals(path)) {
+            int queryStart = pathAndQuery.indexOf('?');
+            if (queryStart < 0 || queryStart == pathAndQuery.length() - 1) return null;
+            String query = pathAndQuery.substring(queryStart + 1);
+            Matcher matcher = DEPARTMENT_QUERY.matcher(query);
+            if (!matcher.find()) return null;
+            Long id = Long.valueOf(matcher.group(1));
+            // Reject ambiguous duplicate departmentId parameters.
+            if (matcher.find()) return null;
+            return id;
+        }
+        return null;
+    }
+
+    private String pathOnly(String pathAndQuery) {
+        int queryStart = pathAndQuery.indexOf('?');
+        return queryStart >= 0 ? pathAndQuery.substring(0, queryStart) : pathAndQuery;
+    }
+}

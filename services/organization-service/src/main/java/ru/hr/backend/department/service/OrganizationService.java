@@ -106,6 +106,32 @@ public class OrganizationService {
         return toDepartmentResponse(departmentRepository.save(department));
     }
 
+    /**
+     * Возвращает ID подразделений, которыми руководит сотрудник,
+     * включая все дочерние подразделения на любой глубине.
+     */
+    @Transactional(readOnly = true)
+    public List<Long> getManagedDepartmentIds(Long managerId) {
+        if (managerId == null || managerId <= 0) {
+            return List.of();
+        }
+
+        List<Department> roots = departmentRepository.findByManagerId(managerId);
+        Set<Long> result = new HashSet<>();
+        List<Department> queue = new java.util.ArrayList<>(roots);
+
+        for (int i = 0; i < queue.size(); i++) {
+            Department current = queue.get(i);
+            if (!result.add(current.getId())) {
+                continue;
+            }
+            queue.addAll(departmentRepository
+                    .findByParentDepartment_IdOrderByNameAsc(current.getId()));
+        }
+
+        return result.stream().sorted().toList();
+    }
+
     // -------------------- POSITIONS: CRUD --------------------
 
     public PositionResponse createPosition(PositionRequest request) {

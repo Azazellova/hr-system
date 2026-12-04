@@ -3,7 +3,10 @@ package ru.hr.backend.department.controller;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import ru.hr.backend.department.dto.*;
+import ru.hr.backend.department.composite.OrganizationTreeResponse;
+import ru.hr.backend.department.dto.DepartmentRequest;
+import ru.hr.backend.department.dto.DepartmentResponse;
+import ru.hr.backend.department.dto.ManagerRequest;
 import ru.hr.backend.department.service.OrganizationService;
 
 import java.util.List;
@@ -24,7 +27,7 @@ public class DepartmentController {
     }
 
     @GetMapping("/tree")
-    public List<ru.hr.backend.department.composite.OrganizationTreeResponse> getTree() {
+    public List<OrganizationTreeResponse> getTree() {
         return service.getOrganizationTree();
     }
 

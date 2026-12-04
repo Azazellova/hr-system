@@ -1,7 +1,5 @@
 package ru.hr.backend.clients.document.dto;
 
-import ru.hr.backend.clients.document.dto.DocumentStatus;
-import ru.hr.backend.clients.document.dto.DocumentType;
 import java.time.LocalDateTime;
 
 public record DocumentResponse(

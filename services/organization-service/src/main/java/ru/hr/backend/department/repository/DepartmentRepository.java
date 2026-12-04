@@ -12,4 +12,5 @@ public interface DepartmentRepository extends JpaRepository<Department, Long> {
     List<Department> findByParentDepartment_IdOrderByNameAsc(Long parentDepartmentId);
     List<Department> findByParentDepartmentIsNullOrderByNameAsc();
     boolean existsByParentDepartment_Id(Long parentDepartmentId);
+    List<Department> findByManagerId(Long managerId);
 }

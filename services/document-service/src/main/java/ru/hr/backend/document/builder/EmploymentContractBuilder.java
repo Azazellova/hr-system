@@ -1,6 +1,5 @@
 package ru.hr.backend.document.builder;
 
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 public class EmploymentContractBuilder extends AbstractHiringDocumentBuilder {

@@ -1,8 +1,10 @@
 server:
   port: ${SERVER_PORT:8084}
 spring:
+  application:
+    name: hr-service
   datasource:
-    url: ${DB_URL:jdbc:postgresql://hr-db:5432/hr_db}
+    url: ${DB_URL:jdbc:postgresql://localhost:5435/hr_db}
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:postgres}
   jpa:
@@ -14,11 +16,11 @@ spring:
         format_sql: true
 clients:
   employee:
-    url: ${EMPLOYEE_SERVICE_URL:http://employee-service:8082}
+    url: ${EMPLOYEE_SERVICE_URL:http://localhost:8082}
   organization:
-    url: ${ORGANIZATION_SERVICE_URL:http://organization-service:8083}
+    url: ${ORGANIZATION_SERVICE_URL:http://localhost:8083}
   document:
-    url: ${DOCUMENT_SERVICE_URL:http://document-service:8085}
+    url: ${DOCUMENT_SERVICE_URL:http://localhost:8085}
 company:
   name: ${COMPANY_NAME:ООО «Вектор»}
 accounting:
