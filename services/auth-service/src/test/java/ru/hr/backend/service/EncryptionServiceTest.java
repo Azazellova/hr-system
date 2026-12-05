@@ -14,11 +14,11 @@ class EncryptionServiceTest {
     }
     @Test
     void encryptDecrypt_ValidText_ReturnsOriginalText() {
-        // Arrange
+
         EncryptionService service = createService(); String source = "Temporary123!";
-        // Act
+
         String encrypted = service.encrypt(source); String decrypted = service.decrypt(encrypted);
-        // Assert
+
         assertNotEquals(source, encrypted); assertEquals(source, decrypted);
     }
     @Test

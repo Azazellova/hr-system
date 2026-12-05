@@ -43,15 +43,15 @@ class AuthServiceTest {
     @Test
     @DisplayName("Авторизация с правильными данными")
     void login_ValidCredentials_ReturnsSession() {
-        // Arrange
+
         LoginRequest request = new LoginRequest();
         request.setLogin("employee15"); request.setPassword("Password1!");
         when(users.findByLogin("employee15")).thenReturn(Optional.of(user));
         when(encoder.matches("Password1!", "encoded-password")).thenReturn(true);
         when(users.save(any(AuthUser.class))).thenAnswer(i -> i.getArgument(0));
-        // Act
+
         LoginResponse response = service.login(request);
-        // Assert
+
         assertEquals(15L, response.getEmployeeId());
         assertNotNull(response.getSessionId());
         assertEquals(response.getSessionId(), user.getSessionId());
@@ -60,10 +60,10 @@ class AuthServiceTest {
 
     @Test
     void login_UnknownLogin_ThrowsException() {
-        // Arrange
+
         LoginRequest request = new LoginRequest(); request.setLogin("missing"); request.setPassword("x");
         when(users.findByLogin("missing")).thenReturn(Optional.empty());
-        // Act + Assert
+
         assertThrows(IllegalArgumentException.class, () -> service.login(request));
     }
 
@@ -80,9 +80,9 @@ class AuthServiceTest {
         UUID session = UUID.randomUUID(); user.setSessionId(session);
         when(users.findById(15L)).thenReturn(Optional.of(user));
         when(users.save(any(AuthUser.class))).thenAnswer(i -> i.getArgument(0));
-        // Act
+
         service.logout(15L, session);
-        // Assert
+
         assertNull(user.getSessionId()); verify(users).save(user);
     }
 
@@ -100,9 +100,9 @@ class AuthServiceTest {
         when(generator.generate()).thenReturn("Temp123!pass");
         when(encoder.encode("Temp123!pass")).thenReturn("hash");
         when(encryption.encrypt("Temp123!pass")).thenReturn("encrypted");
-        // Act
+
         CreateAccountResponse response = service.createAccount(request);
-        // Assert
+
         assertEquals(22L, response.getEmployeeId());
         assertEquals("newuser", response.getLogin());
         assertEquals("Temp123!pass", response.getTemporaryPassword());
