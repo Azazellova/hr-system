@@ -142,22 +142,41 @@ public class PersonnelService {
             );
         }
 
-        // Получаем новую должность
+        // Получаем новую должность и подразделение, к которому она относится
         PositionResponse position =
                 organizationService.getPosition(positionId);
 
-        // Проверяем, что новая должность находится
-        // в текущем подразделении сотрудника
-        if (!position.departmentId().equals(current.getDepartmentId())) {
+        Long currentDepartmentId = current.getDepartmentId();
+        Long targetDepartmentId = position.departmentId();
+
+        // Получаем текущее подразделение сотрудника
+        DepartmentResponse currentDepartment =
+                organizationService.getDepartment(currentDepartmentId);
+
+        Long parentDepartmentId =
+                currentDepartment.parentDepartmentId();
+
+        // Разрешаем повышение:
+        // 1. В пределах текущего подразделения
+        // 2. Из дочернего подразделения в родительское
+        boolean sameDepartment =
+                targetDepartmentId.equals(currentDepartmentId);
+
+        boolean moveToParentDepartment =
+                targetDepartmentId.equals(parentDepartmentId);
+
+        if (!sameDepartment && !moveToParentDepartment) {
             throw new IllegalArgumentException(
-                    "При повышении подразделение сотрудника не должно изменяться"
+                    "При повышении можно перейти только на должность "
+                            + "в текущем или родительском подразделении"
             );
         }
 
-        // Сохраняем все прежние данные сотрудника
+        // Сохраняем прежние данные сотрудника
         EmployeeRequest request = toRequest(current);
 
-        // Меняем только должность
+        // Обновляем подразделение и должность
+        request.setDepartmentId(targetDepartmentId);
         request.setPositionId(positionId);
 
         EmployeeResponse updated =
@@ -173,5 +192,6 @@ public class PersonnelService {
 
         return updated;
     }
+
 
 }

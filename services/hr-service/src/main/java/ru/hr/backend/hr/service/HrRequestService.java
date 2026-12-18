@@ -178,9 +178,11 @@ public class HrRequestService {
     public HrRequest createIncrease(IncreaseRequestCreate input) {
         validateReason(input.getReason());
         validateEmployee(input.getEmployeeId());
-        organizationService.getPosition(input.getPositionId());
+        PositionResponse position =
+                organizationService.getPosition(input.getPositionId());
 
         HrRequest request = new HrRequest();
+        request.setDepartmentId(position.departmentId());
         request.setType(HrRequestType.INCREASE);
         request.setEmployeeId(input.getEmployeeId());
         request.setPositionId(input.getPositionId());

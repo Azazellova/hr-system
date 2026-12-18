@@ -12,6 +12,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
   organization-db:
     image: postgres:15
     environment:
@@ -25,6 +26,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
   hr-db:
     image: postgres:15
     environment:
@@ -38,6 +40,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
   document-db:
     image: postgres:15
     environment:
@@ -51,19 +54,21 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
   auth-db:
     image: postgres:15
     environment:
       POSTGRES_DB: auth_db
       POSTGRES_USER: "${POSTGRES_USER:-postgres}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
-    ports: [ "127.0.0.1:5437:5432" ]
-    volumes: [ auth_data:/var/lib/postgresql/data ]
+    ports: ["127.0.0.1:5437:5432"]
+    volumes: [auth_data:/var/lib/postgresql/data]
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d auth_db" ]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d auth_db"]
       interval: 5s
       timeout: 5s
       retries: 10
+
   employee-service:
     build:
       context: .
@@ -77,6 +82,7 @@ services:
     depends_on:
       employee-db:
         condition: service_healthy
+
   organization-service:
     build:
       context: .
@@ -90,6 +96,7 @@ services:
     depends_on:
       organization-db:
         condition: service_healthy
+
   document-service:
     build:
       context: .
@@ -102,6 +109,7 @@ services:
     depends_on:
       document-db:
         condition: service_healthy
+
   hr-service:
     build:
       context: .
@@ -119,11 +127,12 @@ services:
       hr-db:
         condition: service_healthy
       employee-service:
-        condition: service_healthy
+        condition: service_started
       organization-service:
-        condition: service_healthy
+        condition: service_started
       document-service:
-        condition: service_healthy
+        condition: service_started
+
   auth-service:
     build:
       context: .
@@ -146,9 +155,10 @@ services:
       auth-db:
         condition: service_healthy
       employee-service:
-        condition: service_healthy
+        condition: service_started
       organization-service:
-        condition: service_healthy
+        condition: service_started
+
   gateway:
     image: nginx:1.27-alpine
     ports: ["8080:8080"]
@@ -163,15 +173,16 @@ services:
     command: ["/bin/sh", "-c", "envsubst '$$AUTH_INTERNAL_SECRET $$EMPLOYEE_SERVICE_HOST $$ORGANIZATION_SERVICE_HOST $$HR_SERVICE_HOST $$DOCUMENT_SERVICE_HOST $$AUTH_SERVICE_HOST' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf && exec nginx -g 'daemon off;'"]
     depends_on:
       employee-service:
-        condition: service_healthy
+        condition: service_started
       organization-service:
-        condition: service_healthy
+        condition: service_started
       hr-service:
-        condition: service_healthy
+        condition: service_started
       document-service:
-        condition: service_healthy
+        condition: service_started
       auth-service:
-        condition: service_healthy
+        condition: service_started
+
   gateway-ide:
     image: nginx:1.27-alpine
     profiles: ["ide"]
@@ -186,6 +197,7 @@ services:
       AUTH_SERVICE_HOST: host.docker.internal
     volumes: ["./gateway/nginx.conf.template:/etc/nginx/nginx.conf.template:ro"]
     command: ["/bin/sh", "-c", "envsubst '$$AUTH_INTERNAL_SECRET $$EMPLOYEE_SERVICE_HOST $$ORGANIZATION_SERVICE_HOST $$HR_SERVICE_HOST $$DOCUMENT_SERVICE_HOST $$AUTH_SERVICE_HOST' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf && exec nginx -g 'daemon off;'"]
+
 volumes:
   employee_data:
   organization_data:
