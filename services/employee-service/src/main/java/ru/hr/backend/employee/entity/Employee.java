@@ -177,4 +177,15 @@ public class Employee {
     public void setIsActive(Boolean isActive) {
         this.isActive = isActive;
     }
+
+    @Column(name = "is_archived", nullable = false)
+    private Boolean isArchived = false;
+
+    public Boolean getIsArchived() {
+        return isArchived;
+    }
+
+    public void setIsArchived(Boolean isArchived) {
+        this.isArchived = isArchived;
+    }
 }

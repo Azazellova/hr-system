@@ -21,7 +21,7 @@ VALUES
  NULL, NULL, NULL, NULL, NULL, NULL, NULL,
  NULL, NULL, 'Демо-запись больничного листа', 'APPROVED',
  '2026-11-16', '2026-11-20', TIMESTAMP '2026-11-15 08:45:00'),
-('INCREASE', 302, NULL, NULL,
+('INCREASE', 302, 102, 215,
  NULL, NULL, NULL, NULL, NULL, NULL, NULL,
  NULL, 155000.00, 'Пересмотр заработной платы по итогам работы', 'PENDING',
  NULL, NULL, TIMESTAMP '2026-12-12 14:00:00'),

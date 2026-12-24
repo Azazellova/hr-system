@@ -10,6 +10,10 @@ import ru.hr.backend.document.factory.DocumentGenerator;
 import ru.hr.backend.document.model.DocumentStatus;
 import ru.hr.backend.document.model.DocumentType;
 import ru.hr.backend.document.repository.DocumentRepository;
+import ru.hr.backend.document.dto.IncreaseDocumentRequest;
+import ru.hr.backend.document.dto.SickLeaveDocumentRequest;
+import ru.hr.backend.document.dto.VacationDocumentRequest;
+import ru.hr.backend.document.dto.DismissalDocumentRequest;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -34,6 +38,110 @@ public class DocumentService {
         return java.util.Arrays.stream(types)
                 .map(type -> createOne(request, type))
                 .toList();
+    }
+
+    @Transactional
+    public DocumentResponse createIncreaseOrder(
+            IncreaseDocumentRequest request) {
+
+        DocumentType type = DocumentType.INCREASE_ORDER;
+
+        return repository.findByEventIdAndDocumentType(request.eventId(), type)
+                .map(this::toResponse)
+                .orElseGet(() -> {
+                    DocumentGenerator generator = factory.getGenerator(type);
+                    String content = generator.createContent(request);
+
+                    DocumentEntity entity = new DocumentEntity(
+                            request.employeeId(),
+                            request.eventId(),
+                            type,
+                            generator.getTitle(),
+                            LocalDateTime.now(),
+                            content,
+                            DocumentStatus.CREATED
+                    );
+
+                    return toResponse(repository.save(entity));
+                });
+    }
+
+    @Transactional
+    public DocumentResponse createDismissalOrder(
+            DismissalDocumentRequest request) {
+
+        DocumentType type = DocumentType.DISMISSAL_ORDER;
+
+        return repository.findByEventIdAndDocumentType(request.getEventId(), type)
+                .map(this::toResponse)
+                .orElseGet(() -> {
+                    DocumentGenerator generator = factory.getGenerator(type);
+                    String content = generator.createContent(request);
+
+                    DocumentEntity entity = new DocumentEntity(
+                            request.getEmployeeId(),
+                            request.getEventId(),
+                            type,
+                            generator.getTitle(),
+                            LocalDateTime.now(),
+                            content,
+                            DocumentStatus.CREATED
+                    );
+
+                    return toResponse(repository.save(entity));
+                });
+    }
+
+    @Transactional
+    public DocumentResponse createSickLeaveDocument(
+            SickLeaveDocumentRequest request) {
+
+        DocumentType type = DocumentType.SICK_LEAVE_CERTIFICATE;
+
+        return repository.findByEventIdAndDocumentType(request.eventId(), type)
+                .map(this::toResponse)
+                .orElseGet(() -> {
+                    DocumentGenerator generator = factory.getGenerator(type);
+                    String content = generator.createContent(request);
+
+                    DocumentEntity entity = new DocumentEntity(
+                            request.employeeId(),
+                            request.eventId(),
+                            type,
+                            generator.getTitle(),
+                            LocalDateTime.now(),
+                            content,
+                            DocumentStatus.CREATED
+                    );
+
+                    return toResponse(repository.save(entity));
+                });
+    }
+
+    @Transactional
+    public DocumentResponse createVacationOrder(
+            VacationDocumentRequest request) {
+
+        DocumentType type = DocumentType.VACATION_ORDER;
+
+        return repository.findByEventIdAndDocumentType(request.eventId(), type)
+                .map(this::toResponse)
+                .orElseGet(() -> {
+                    DocumentGenerator generator = factory.getGenerator(type);
+                    String content = generator.createContent(request);
+
+                    DocumentEntity entity = new DocumentEntity(
+                            request.employeeId(),
+                            request.eventId(),
+                            type,
+                            generator.getTitle(),
+                            LocalDateTime.now(),
+                            content,
+                            DocumentStatus.CREATED
+                    );
+
+                    return toResponse(repository.save(entity));
+                });
     }
 
     private DocumentResponse createOne(HiringDocumentRequest request, DocumentType type) {

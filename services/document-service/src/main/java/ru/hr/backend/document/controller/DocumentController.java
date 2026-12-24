@@ -6,6 +6,10 @@ import org.springframework.web.bind.annotation.*;
 import ru.hr.backend.document.dto.DocumentResponse;
 import ru.hr.backend.document.dto.HiringDocumentRequest;
 import ru.hr.backend.document.service.DocumentService;
+import ru.hr.backend.document.dto.IncreaseDocumentRequest;
+import ru.hr.backend.document.dto.SickLeaveDocumentRequest;
+import ru.hr.backend.document.dto.VacationDocumentRequest;
+import ru.hr.backend.document.dto.DismissalDocumentRequest;
 
 import java.util.List;
 
@@ -23,6 +27,34 @@ public class DocumentController {
     public List<DocumentResponse> createHiringDocuments(
             @Valid @RequestBody HiringDocumentRequest request) {
         return service.createHiringDocuments(request);
+    }
+
+    @PostMapping("/documents/increases")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DocumentResponse createIncreaseOrder(
+            @Valid @RequestBody IncreaseDocumentRequest request) {
+        return service.createIncreaseOrder(request);
+    }
+
+    @PostMapping("/documents/sick-leaves")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DocumentResponse createSickLeaveDocument(
+            @Valid @RequestBody SickLeaveDocumentRequest request) {
+        return service.createSickLeaveDocument(request);
+    }
+
+    @PostMapping("/documents/vacations")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DocumentResponse createVacationOrder(
+            @Valid @RequestBody VacationDocumentRequest request) {
+        return service.createVacationOrder(request);
+    }
+
+    @PostMapping("/documents/dismissals")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DocumentResponse createDismissalOrder(
+            @Valid @RequestBody DismissalDocumentRequest request) {
+        return service.createDismissalOrder(request);
     }
 
     @GetMapping("/documents/{documentId}")

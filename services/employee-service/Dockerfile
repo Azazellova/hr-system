@@ -9,4 +9,4 @@ WORKDIR /app
 COPY --from=build /build/services/employee-service/target/employee-service-1.0.0.jar app.jar
 EXPOSE 8082
 HEALTHCHECK --interval=10s --timeout=3s --start-period=40s --retries=10 CMD bash -c '</dev/tcp/127.0.0.1/8082'
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-Duser.timezone=Asia/Yekaterinburg", "-jar", "app.jar"]

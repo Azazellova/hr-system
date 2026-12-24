@@ -38,6 +38,7 @@ public class DismissalStrategy implements HrRequestStrategy {
 
         personnelService.dismiss(
                 request.getEmployeeId(),
+                request.getStartDate(),
                 request.getReason()
         );
     }

@@ -163,4 +163,19 @@ public class EmployeeController {
                 )
         );
     }
+
+    @PostMapping("/{id}/archive")
+    public ResponseEntity<EmployeeResponse> archiveEmployee(
+
+            @PathVariable
+            @Positive(
+                    message = "ID сотрудника должен быть положительным"
+            )
+            Long id
+    ) {
+
+        return ResponseEntity.ok(
+                employeeService.archiveEmployee(id)
+        );
+    }
 }

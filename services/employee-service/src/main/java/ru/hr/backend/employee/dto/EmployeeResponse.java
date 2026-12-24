@@ -19,6 +19,7 @@ public class EmployeeResponse {
     private String employmentStatus;
     private String workSchedule;
     private Boolean isActive;
+    private Boolean isArchived;
 
     public EmployeeResponse() {
     }
@@ -141,5 +142,13 @@ public class EmployeeResponse {
 
     public void setIsActive(Boolean isActive) {
         this.isActive = isActive;
+    }
+
+    public Boolean getIsArchived() {
+        return isArchived;
+    }
+
+    public void setIsArchived(Boolean isArchived) {
+        this.isArchived = isArchived;
     }
 }

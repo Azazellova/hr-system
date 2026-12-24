@@ -140,6 +140,33 @@ public class EmployeeService {
         );
     }
 
+    @Transactional
+    public EmployeeResponse archiveEmployee(
+            @NotNull(message = "ID сотрудника обязателен")
+            @Positive(message = "ID сотрудника должен быть положительным")
+            Long id
+    ) {
+
+        Employee employee = findEmployee(id);
+
+        if (!"DISMISSED".equals(employee.getEmploymentStatus())
+                || Boolean.TRUE.equals(employee.getIsActive())) {
+            throw new IllegalStateException(
+                    "Архивировать можно только уволенного сотрудника"
+            );
+        }
+
+        if (Boolean.TRUE.equals(employee.getIsArchived())) {
+            return toResponse(employee);
+        }
+
+        employee.setIsArchived(true);
+
+        return toResponse(
+                employeeRepository.save(employee)
+        );
+    }
+
     private Employee findEmployee(Long id) {
 
         return employeeRepository.findById(id)
@@ -363,6 +390,10 @@ public class EmployeeService {
 
         response.setIsActive(
                 employee.getIsActive()
+        );
+
+        response.setIsArchived(
+                employee.getIsArchived()
         );
 
         return response;

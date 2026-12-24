@@ -22,6 +22,8 @@ import ru.hr.backend.hr.dto.IncreaseRequestCreate;
 import ru.hr.backend.hr.dto.DismissalRequestCreate;
 import ru.hr.backend.hr.dto.VacationRequestCreate;
 import ru.hr.backend.hr.dto.SickLeaveRequestCreate;
+import ru.hr.backend.clients.employee.dto.EmployeeResponse;
+
 @Service
 public class HrRequestService {
 
@@ -31,6 +33,9 @@ public class HrRequestService {
     private final PersonnelService personnelService;
     private final HrRequestStrategyFactory strategyFactory;
     private final HiringDocumentCoordinator hiringDocuments;
+    private final IncreaseDocumentCoordinator increaseDocuments;
+    private final AbsenceDocumentCoordinator absenceDocuments;
+    private final DismissalDocumentCoordinator dismissalDocuments;
 
     public HrRequestService(
             HrRequestRepository repository,
@@ -38,7 +43,10 @@ public class HrRequestService {
             OrganizationServiceClient organizationService,
             PersonnelService personnelService,
             HrRequestStrategyFactory strategyFactory,
-            HiringDocumentCoordinator hiringDocuments
+            HiringDocumentCoordinator hiringDocuments,
+            IncreaseDocumentCoordinator increaseDocuments,
+            AbsenceDocumentCoordinator absenceDocuments,
+            DismissalDocumentCoordinator dismissalDocuments
     ) {
         this.repository = repository;
         this.employeeService = employeeService;
@@ -46,6 +54,9 @@ public class HrRequestService {
         this.personnelService = personnelService;
         this.strategyFactory = strategyFactory;
         this.hiringDocuments = hiringDocuments;
+        this.increaseDocuments = increaseDocuments;
+        this.absenceDocuments = absenceDocuments;
+        this.dismissalDocuments = dismissalDocuments;
     }
 
     @Transactional
@@ -269,6 +280,15 @@ public class HrRequestService {
 
         checkPending(request);
 
+        // Сохраняем данные сотрудника до изменения должности
+        EmployeeResponse employeeBefore = null;
+
+        if (request.getType() == HrRequestType.INCREASE) {
+            employeeBefore = employeeService.getEmployeeById(
+                    request.getEmployeeId()
+            );
+        }
+
         HrRequestStrategy strategy =
                 strategyFactory.getStrategy(request.getType());
 
@@ -276,6 +296,18 @@ public class HrRequestService {
 
         if (request.getType() == HrRequestType.HIRING) {
             hiringDocuments.createDocuments(request);
+
+        } else if (request.getType() == HrRequestType.INCREASE) {
+            increaseDocuments.createDocument(request, employeeBefore);
+
+        } else if (request.getType() == HrRequestType.SICK_LEAVE) {
+            absenceDocuments.createSickLeaveDocument(request);
+
+        } else if (request.getType() == HrRequestType.VACATION) {
+            absenceDocuments.createVacationOrder(request);
+
+        } else if (request.getType() == HrRequestType.DISMISSAL) {
+            dismissalDocuments.createDismissalOrder(request);
         }
 
         request.setStatus(HrRequestStatus.COMPLETED);

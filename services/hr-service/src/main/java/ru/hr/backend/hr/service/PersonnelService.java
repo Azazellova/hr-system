@@ -82,18 +82,32 @@ public class PersonnelService {
     }
 
     @Transactional
-    public EmployeeResponse dismiss(Long employeeId, String reason) {
+    public EmployeeResponse dismiss(
+            Long employeeId,
+            LocalDate dismissalDate,
+            String reason
+    ) {
         EmployeeResponse current = employeeService.getEmployeeById(employeeId);
-        EmploymentState state = EmploymentStates.from(current.getEmploymentStatus(), current.getIsActive());
+
+        EmploymentState state = EmploymentStates.from(
+                current.getEmploymentStatus(),
+                current.getIsActive()
+        );
         state.dismiss();
 
         EmployeeRequest request = toRequest(current);
         request.setEmploymentStatus("DISMISSED");
         request.setIsActive(false);
-        request.setDismissalDate(LocalDate.now());
-        EmployeeResponse updated = employeeService.updateEmployee(employeeId, request);
+        request.setDismissalDate(dismissalDate);
+
+        EmployeeResponse updated =
+                employeeService.updateEmployee(employeeId, request);
+
+        EmployeeResponse archived =
+                employeeService.archiveEmployee(employeeId);
+
         publish(employeeId, "DISMISS", "DISMISSED", reason);
-        return updated;
+        return archived;
     }
 
     private void publish(Long id, String action, String status, String reason) {
