@@ -1,0 +1,19 @@
+server:
+  port: ${SERVER_PORT:8082}
+spring:
+  application:
+    name: employee-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/employee_db}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+security:
+  internal-secret: ${AUTH_INTERNAL_SECRET}

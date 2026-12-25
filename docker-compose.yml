@@ -1,20 +1,206 @@
 services:
-
-  postgres:
+  employee-db:
     image: postgres:15
-
-    container_name: hr-postgres
-
     environment:
-      POSTGRES_DB: hr_system
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: "020305"
+      POSTGRES_DB: employee_db
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [employee_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d employee_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
-    ports:
-      - "5432:5432"
+  organization-db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: organization_db
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+    ports: ["127.0.0.1:5434:5432"]
+    volumes: [organization_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d organization_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+  hr-db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: hr_db
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+    ports: ["127.0.0.1:5435:5432"]
+    volumes: [hr_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d hr_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  document-db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: document_db
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+    ports: ["127.0.0.1:5436:5432"]
+    volumes: [document_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d document_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  auth-db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+    ports: ["127.0.0.1:5437:5432"]
+    volumes: [auth_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d auth_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  employee-service:
+    build:
+      context: .
+      dockerfile: services/employee-service/Dockerfile
+    ports: ["127.0.0.1:8082:8082"]
+    environment:
+      DB_URL: jdbc:postgresql://employee-db:5432/employee_db
+      DB_USER: "${POSTGRES_USER:-postgres}"
+      DB_PASSWORD: "${POSTGRES_PASSWORD}"
+      AUTH_INTERNAL_SECRET: "${AUTH_INTERNAL_SECRET:?Set AUTH_INTERNAL_SECRET in .env}"
+    depends_on:
+      employee-db:
+        condition: service_healthy
+
+  organization-service:
+    build:
+      context: .
+      dockerfile: services/organization-service/Dockerfile
+    ports: ["127.0.0.1:8083:8083"]
+    environment:
+      DB_URL: jdbc:postgresql://organization-db:5432/organization_db
+      DB_USER: "${POSTGRES_USER:-postgres}"
+      DB_PASSWORD: "${POSTGRES_PASSWORD}"
+      AUTH_INTERNAL_SECRET: "${AUTH_INTERNAL_SECRET:?Set AUTH_INTERNAL_SECRET in .env}"
+    depends_on:
+      organization-db:
+        condition: service_healthy
+
+  document-service:
+    build:
+      context: .
+      dockerfile: services/document-service/Dockerfile
+    ports: ["127.0.0.1:8085:8085"]
+    environment:
+      DB_URL: jdbc:postgresql://document-db:5432/document_db
+      DB_USER: "${POSTGRES_USER:-postgres}"
+      DB_PASSWORD: "${POSTGRES_PASSWORD}"
+    depends_on:
+      document-db:
+        condition: service_healthy
+
+  hr-service:
+    build:
+      context: .
+      dockerfile: services/hr-service/Dockerfile
+    ports: ["127.0.0.1:8084:8084"]
+    environment:
+      DB_URL: jdbc:postgresql://hr-db:5432/hr_db
+      DB_USER: "${POSTGRES_USER:-postgres}"
+      DB_PASSWORD: "${POSTGRES_PASSWORD}"
+      EMPLOYEE_SERVICE_URL: http://employee-service:8082
+      ORGANIZATION_SERVICE_URL: http://organization-service:8083
+      DOCUMENT_SERVICE_URL: http://document-service:8085
+      COMPANY_NAME: "${COMPANY_NAME}"
+    depends_on:
+      hr-db:
+        condition: service_healthy
+      employee-service:
+        condition: service_started
+      organization-service:
+        condition: service_started
+      document-service:
+        condition: service_started
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: services/auth-service/Dockerfile
+    ports: ["127.0.0.1:8086:8086"]
+    environment:
+      DB_URL: jdbc:postgresql://auth-db:5432/auth_db
+      DB_USER: "${POSTGRES_USER:-postgres}"
+      DB_PASSWORD: "${POSTGRES_PASSWORD}"
+      SERVER_PORT: 8086
+      AUTH_INTERNAL_SECRET: "${AUTH_INTERNAL_SECRET:?Set AUTH_INTERNAL_SECRET in .env}"
+      EMPLOYEE_SERVICE_URL: http://employee-service:8082
+      ORGANIZATION_SERVICE_URL: http://organization-service:8083
+      TEMP_PASSWORD_SECRET_KEY: "${TEMP_PASSWORD_SECRET_KEY}"
+      BOOTSTRAP_HR_EMPLOYEE_ID: "${BOOTSTRAP_HR_EMPLOYEE_ID}"
+      BOOTSTRAP_HR_ROLE_ID: "${BOOTSTRAP_HR_ROLE_ID}"
+      BOOTSTRAP_HR_LOGIN: "${BOOTSTRAP_HR_LOGIN}"
+      BOOTSTRAP_HR_PASSWORD: "${BOOTSTRAP_HR_PASSWORD}"
+    depends_on:
+      auth-db:
+        condition: service_healthy
+      employee-service:
+        condition: service_started
+      organization-service:
+        condition: service_started
+
+  gateway:
+    image: nginx:1.27-alpine
+    ports: ["8080:8080"]
+    environment:
+      AUTH_INTERNAL_SECRET: "${AUTH_INTERNAL_SECRET:?Set AUTH_INTERNAL_SECRET in .env}"
+      EMPLOYEE_SERVICE_HOST: employee-service
+      ORGANIZATION_SERVICE_HOST: organization-service
+      HR_SERVICE_HOST: hr-service
+      DOCUMENT_SERVICE_HOST: document-service
+      AUTH_SERVICE_HOST: auth-service
+    volumes: ["./gateway/nginx.conf.template:/etc/nginx/nginx.conf.template:ro"]
+    command: ["/bin/sh", "-c", "envsubst '$$AUTH_INTERNAL_SECRET $$EMPLOYEE_SERVICE_HOST $$ORGANIZATION_SERVICE_HOST $$HR_SERVICE_HOST $$DOCUMENT_SERVICE_HOST $$AUTH_SERVICE_HOST' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf && exec nginx -g 'daemon off;'"]
+    depends_on:
+      employee-service:
+        condition: service_started
+      organization-service:
+        condition: service_started
+      hr-service:
+        condition: service_started
+      document-service:
+        condition: service_started
+      auth-service:
+        condition: service_started
+
+  gateway-ide:
+    image: nginx:1.27-alpine
+    profiles: ["ide"]
+    ports: ["8080:8080"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      AUTH_INTERNAL_SECRET: "${AUTH_INTERNAL_SECRET:?Set AUTH_INTERNAL_SECRET in .env}"
+      EMPLOYEE_SERVICE_HOST: host.docker.internal
+      ORGANIZATION_SERVICE_HOST: host.docker.internal
+      HR_SERVICE_HOST: host.docker.internal
+      DOCUMENT_SERVICE_HOST: host.docker.internal
+      AUTH_SERVICE_HOST: host.docker.internal
+    volumes: ["./gateway/nginx.conf.template:/etc/nginx/nginx.conf.template:ro"]
+    command: ["/bin/sh", "-c", "envsubst '$$AUTH_INTERNAL_SECRET $$EMPLOYEE_SERVICE_HOST $$ORGANIZATION_SERVICE_HOST $$HR_SERVICE_HOST $$DOCUMENT_SERVICE_HOST $$AUTH_SERVICE_HOST' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf && exec nginx -g 'daemon off;'"]
 
 volumes:
-  postgres_data:
+  employee_data:
+  organization_data:
+  hr_data:
+  document_data:
+  auth_data:

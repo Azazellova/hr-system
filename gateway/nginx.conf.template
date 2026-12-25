@@ -1,0 +1,132 @@
+events { worker_connections 1024; }
+
+http {
+  upstream employee_api { server ${EMPLOYEE_SERVICE_HOST}:8082; }
+  upstream organization_api { server ${ORGANIZATION_SERVICE_HOST}:8083; }
+  upstream hr_api { server ${HR_SERVICE_HOST}:8084; }
+  upstream document_api { server ${DOCUMENT_SERVICE_HOST}:8085; }
+  upstream auth_api { server ${AUTH_SERVICE_HOST}:8086; }
+
+  server {
+    listen 8080;
+
+    # Internal authorization subrequest. The client cannot call this location directly.
+    location = /_auth {
+      internal;
+      proxy_pass http://auth_api/auth/check-access;
+      proxy_pass_request_body off;
+      proxy_set_header Content-Length "";
+      proxy_set_header X-Employee-Id $http_x_employee_id;
+      proxy_set_header X-Session-Id $http_x_session_id;
+      proxy_set_header X-Original-Method $request_method;
+      proxy_set_header X-Original-URI $request_uri;
+      proxy_set_header X-Internal-Auth-Secret "${AUTH_INTERNAL_SECRET}";
+      proxy_set_header Host $host;
+    }
+
+    # Login is public; all other Auth API operations validate their own session in Auth Service.
+    location = /auth/login {
+      proxy_pass http://auth_api;
+      proxy_set_header Host $host;
+      proxy_set_header Authorization $http_authorization;
+      proxy_set_header X-Employee-Id $http_x_employee_id;
+      proxy_set_header X-Session-Id $http_x_session_id;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /auth/check-access { return 404; }
+
+    location /auth/ {
+      proxy_pass http://auth_api;
+      proxy_set_header Host $host;
+      proxy_set_header Authorization $http_authorization;
+      proxy_set_header X-Employee-Id $http_x_employee_id;
+      proxy_set_header X-Session-Id $http_x_session_id;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Explicit public endpoints for the unauthenticated vacancy application form.
+    # Keep these exact locations: the regular organization and HR routes below remain protected.
+    location = /public/departments {
+      proxy_pass http://organization_api;
+      proxy_set_header Host $host;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /public/positions {
+      proxy_pass http://organization_api;
+      proxy_set_header Host $host;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /public/hr/requests/hiring {
+      proxy_pass http://hr_api;
+      proxy_set_header Host $host;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /employees {
+      auth_request /_auth;
+      proxy_pass http://employee_api;
+      proxy_set_header Host $host;
+      proxy_set_header Authorization $http_authorization;
+      proxy_set_header X-Employee-Id $http_x_employee_id;
+      proxy_set_header X-Session-Id $http_x_session_id;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /departments {
+      auth_request /_auth;
+      proxy_pass http://organization_api;
+      proxy_set_header Host $host;
+      proxy_set_header Authorization $http_authorization;
+      proxy_set_header X-Employee-Id $http_x_employee_id;
+      proxy_set_header X-Session-Id $http_x_session_id;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /positions {
+      auth_request /_auth;
+      proxy_pass http://organization_api;
+      proxy_set_header Host $host;
+      proxy_set_header Authorization $http_authorization;
+      proxy_set_header X-Employee-Id $http_x_employee_id;
+      proxy_set_header X-Session-Id $http_x_session_id;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /hr/ {
+      auth_request /_auth;
+      proxy_pass http://hr_api;
+      proxy_set_header Host $host;
+      proxy_set_header Authorization $http_authorization;
+      proxy_set_header X-Employee-Id $http_x_employee_id;
+      proxy_set_header X-Session-Id $http_x_session_id;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /api/ {
+      auth_request /_auth;
+      proxy_pass http://document_api;
+      proxy_set_header Host $host;
+      proxy_set_header Authorization $http_authorization;
+      proxy_set_header X-Employee-Id $http_x_employee_id;
+      proxy_set_header X-Session-Id $http_x_session_id;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Swagger is intentionally available on loopback-bound service ports in the
+    # development environment. It is not exposed through the public Gateway.
+    location /swagger/ { return 404; }
+  }
+}
