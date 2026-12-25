@@ -21,6 +21,9 @@ clients:
     url: ${ORGANIZATION_SERVICE_URL:http://localhost:8083}
   document:
     url: ${DOCUMENT_SERVICE_URL:http://localhost:8085}
+  auth:
+    url: ${AUTH_SERVICE_URL:http://localhost:8086}
+    internal-secret: ${AUTH_INTERNAL_SECRET}
 company:
   name: ${COMPANY_NAME:ООО «Вектор»}
 accounting:

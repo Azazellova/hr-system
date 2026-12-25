@@ -14,6 +14,7 @@ import ru.hr.backend.hr.repository.HrRequestRepository;
 import ru.hr.backend.hr.strategy.HrRequestStrategyFactory;
 import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
+import ru.hr.backend.clients.auth.AuthServiceClient;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Тестирование HrRequestService")
@@ -24,6 +25,7 @@ class HrRequestServiceTest {
     @Mock PersonnelService personnelService;
     @Mock HrRequestStrategyFactory strategyFactory;
     @Mock HiringDocumentCoordinator hiringDocuments;
+    @Mock AuthServiceClient authService;
     @InjectMocks HrRequestService service;
 
     private HrRequestCreate baseRequest() {

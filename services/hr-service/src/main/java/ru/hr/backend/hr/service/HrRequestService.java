@@ -23,6 +23,8 @@ import ru.hr.backend.hr.dto.DismissalRequestCreate;
 import ru.hr.backend.hr.dto.VacationRequestCreate;
 import ru.hr.backend.hr.dto.SickLeaveRequestCreate;
 import ru.hr.backend.clients.employee.dto.EmployeeResponse;
+import ru.hr.backend.clients.auth.AuthServiceClient;
+import ru.hr.backend.clients.auth.dto.AuthAccountResponse;
 
 @Service
 public class HrRequestService {
@@ -36,6 +38,7 @@ public class HrRequestService {
     private final IncreaseDocumentCoordinator increaseDocuments;
     private final AbsenceDocumentCoordinator absenceDocuments;
     private final DismissalDocumentCoordinator dismissalDocuments;
+    private final AuthServiceClient authService;
 
     public HrRequestService(
             HrRequestRepository repository,
@@ -46,7 +49,8 @@ public class HrRequestService {
             HiringDocumentCoordinator hiringDocuments,
             IncreaseDocumentCoordinator increaseDocuments,
             AbsenceDocumentCoordinator absenceDocuments,
-            DismissalDocumentCoordinator dismissalDocuments
+            DismissalDocumentCoordinator dismissalDocuments,
+            AuthServiceClient authService
     ) {
         this.repository = repository;
         this.employeeService = employeeService;
@@ -57,6 +61,7 @@ public class HrRequestService {
         this.increaseDocuments = increaseDocuments;
         this.absenceDocuments = absenceDocuments;
         this.dismissalDocuments = dismissalDocuments;
+        this.authService = authService;
     }
 
     @Transactional
@@ -295,18 +300,38 @@ public class HrRequestService {
         strategy.approve(request);
 
         if (request.getType() == HrRequestType.HIRING) {
+
+            // Создаём кадровые документы
             hiringDocuments.createDocuments(request);
 
+            // Создаём учётную запись сотрудника
+            AuthAccountResponse account =
+                    authService.createEmployeeAccount(request.getEmployeeId());
+
+            if (account == null) {
+                throw new IllegalStateException(
+                        "Auth-service не вернул данные учётной записи"
+                );
+            }
+
+            // Передаём HR логин и временный пароль
+            request.setAccountLogin(account.getLogin());
+            request.setTemporaryPassword(account.getTemporaryPassword());
+
         } else if (request.getType() == HrRequestType.INCREASE) {
+
             increaseDocuments.createDocument(request, employeeBefore);
 
         } else if (request.getType() == HrRequestType.SICK_LEAVE) {
+
             absenceDocuments.createSickLeaveDocument(request);
 
         } else if (request.getType() == HrRequestType.VACATION) {
+
             absenceDocuments.createVacationOrder(request);
 
         } else if (request.getType() == HrRequestType.DISMISSAL) {
+
             dismissalDocuments.createDismissalOrder(request);
         }
 

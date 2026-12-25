@@ -102,6 +102,7 @@ public class SessionAuthFilter extends OncePerRequestFilter {
                 || path.startsWith("/swagger-ui/")
                 || path.equals("/swagger-ui.html")
                 || path.equals("/v3/api-docs")
+                || path.equals("/auth/internal/accounts")
                 || path.startsWith("/v3/api-docs/");
     }
 
