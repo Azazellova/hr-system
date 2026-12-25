@@ -30,6 +30,12 @@ public class HrRequest {
     private String address;
     private String workSchedule;
 
+    @Transient
+    private String accountLogin;
+
+    @Transient
+    private String temporaryPassword;
+
     @Column(precision = 12, scale = 2)
     private BigDecimal salary;
 
@@ -108,4 +114,20 @@ public class HrRequest {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public String getAccountLogin() {
+        return accountLogin;
+    }
+
+    public void setAccountLogin(String accountLogin) {
+        this.accountLogin = accountLogin;
+    }
+
+    public String getTemporaryPassword() {
+        return temporaryPassword;
+    }
+
+    public void setTemporaryPassword(String temporaryPassword) {
+        this.temporaryPassword = temporaryPassword;
+    }
 }

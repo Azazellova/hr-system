@@ -49,6 +49,25 @@ public class AuthController {
         return ResponseEntity.ok(authService.createAccount(request));
     }
 
+    @PostMapping("/internal/accounts")
+    public ResponseEntity<CreateAccountResponse> createInternalAccount(
+            @Valid @RequestBody CreateAccountRequest request,
+            @RequestHeader(
+                    value = "X-Internal-Auth-Secret",
+                    required = false
+            ) String suppliedSecret
+    ) {
+        if (suppliedSecret == null || !MessageDigest.isEqual(
+                internalSecret.getBytes(StandardCharsets.UTF_8),
+                suppliedSecret.getBytes(StandardCharsets.UTF_8)
+        )) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(authService.createAccount(request));
+    }
+
     // Получение временного пароля сотрудника
     @GetMapping("/accounts/{employeeId}/temporary-password")
     public ResponseEntity<Map<String, String>> getTemporaryPassword(

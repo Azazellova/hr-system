@@ -21,6 +21,7 @@ import ru.hr.backend.hr.repository.HrRequestRepository;
 import ru.hr.backend.hr.strategy.HrRequestStrategyFactory;
 import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
+import ru.hr.backend.clients.auth.AuthServiceClient;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -33,6 +34,7 @@ class HrRequestServiceTest {
     @Mock PersonnelService personnelService;
     @Mock HrRequestStrategyFactory strategyFactory;
     @Mock HiringDocumentCoordinator hiringDocuments;
+    @Mock AuthServiceClient authService;
     @Mock IncreaseDocumentCoordinator increaseDocuments;
     @Mock AbsenceDocumentCoordinator absenceDocuments;
     @Mock DismissalDocumentCoordinator dismissalDocuments;

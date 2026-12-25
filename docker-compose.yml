@@ -123,6 +123,8 @@ services:
       ORGANIZATION_SERVICE_URL: http://organization-service:8083
       DOCUMENT_SERVICE_URL: http://document-service:8085
       COMPANY_NAME: "${COMPANY_NAME}"
+      AUTH_SERVICE_URL: http://auth-service:8086
+      AUTH_INTERNAL_SECRET: "${AUTH_INTERNAL_SECRET:?Set AUTH_INTERNAL_SECRET in .env}"
     depends_on:
       hr-db:
         condition: service_healthy
@@ -131,6 +133,8 @@ services:
       organization-service:
         condition: service_started
       document-service:
+        condition: service_started
+      auth-service:
         condition: service_started
 
   auth-service:
