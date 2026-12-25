@@ -29,7 +29,6 @@ public class DocumentEntity {
     @Column(name = "creation_date", nullable = false)
     private LocalDateTime creationDate;
 
-    @Lob
     @Column(name = "content", nullable = false, columnDefinition = "TEXT")
     private String content;
 

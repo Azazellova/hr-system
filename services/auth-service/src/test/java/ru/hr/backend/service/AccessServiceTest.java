@@ -34,6 +34,15 @@ class AccessServiceTest {
         assertTrue(service.checkAccess(15L, 2L, "GET", "/employees/15"));
     }
 
+    @Test void checkAccess_EmployeeReadsOwnHrRequests_AllowsRequest() {
+        assertTrue(service.checkAccess(15L, 2L, "GET", "/hr/requests/employee/15"));
+    }
+
+    @Test void checkAccess_EmployeeReadsAnotherEmployeesHrRequests_DeniesRequest() {
+        when(organization.getManagedDepartmentIds(15L)).thenReturn(java.util.List.of());
+        assertFalse(service.checkAccess(15L, 2L, "GET", "/hr/requests/employee/25"));
+    }
+
     @Test void checkAccess_EmployeeWritesData_DeniesRequest() {
         assertFalse(service.checkAccess(15L, 2L, "POST", "/employees/15"));
     }
