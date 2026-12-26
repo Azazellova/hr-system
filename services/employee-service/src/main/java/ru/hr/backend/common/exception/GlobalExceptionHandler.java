@@ -106,6 +106,9 @@ public class GlobalExceptionHandler {
         response.put("status", status);
         response.put("error", error);
         response.put("details", details);
+        response.put("message", details instanceof java.util.Map<?, ?> map
+                ? String.join("; ", map.values().stream().map(String::valueOf).toList())
+                : String.valueOf(details));
 
         return response;
     }

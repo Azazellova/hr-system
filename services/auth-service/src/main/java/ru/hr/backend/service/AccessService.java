@@ -25,8 +25,26 @@ public class AccessService {
 
     public boolean checkAccess(Long requesterId, Long roleId, String method, String path) {
         if (requesterId == null || roleId == null || method == null || path == null) return false;
+
         if (policy.isHr(roleId)) return true;
-        if (!RoleConstants.EMPLOYEE.equals(roleId) || !policy.isGet(method)) return false;
+
+        if (policy.isAdmin(roleId)) {
+            if (policy.isAdminManagementRequest(method, path)) return true;
+            Long requestedEmployeeId = policy.employeeIdFromPath(method, path);
+            return requesterId.equals(requestedEmployeeId);
+        }
+
+        if (!RoleConstants.EMPLOYEE.equals(roleId)) return false;
+
+        // Employees may submit only their own vacation and sick-leave requests.
+        // The controller additionally validates employeeId from the JSON body
+        // against the authenticated ID supplied by the Gateway.
+        if (policy.isEmployeeSelfServiceCreate(method, path)) return true;
+
+        if (!policy.isGet(method)) return false;
+
+        // Department and position names/IDs are reference data, not private records.
+        if (policy.isOrganizationRead(method, path)) return true;
 
         Long requestedEmployeeId = policy.employeeIdFromPath(method, path);
         if (requesterId.equals(requestedEmployeeId)) return true;

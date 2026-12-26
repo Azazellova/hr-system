@@ -36,6 +36,11 @@ public class DismissalStrategy implements HrRequestStrategy {
             );
         }
 
+        if (request.getStartDate() != null && request.getStartDate().isAfter(java.time.LocalDate.now())) {
+            throw new IllegalStateException(
+                    "Увольнение можно согласовать не раньше даты увольнения: " + request.getStartDate());
+        }
+
         personnelService.dismiss(
                 request.getEmployeeId(),
                 request.getStartDate(),

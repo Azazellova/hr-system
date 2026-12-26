@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.server.ResponseStatusException;
 
 import ru.hr.backend.hr.dto.HrRequestCreate;
 import ru.hr.backend.hr.dto.HiringRequestCreate;
@@ -34,7 +35,12 @@ public class HrRequestController {
     // Старый endpoint оставляем для обратной совместимости
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public HrRequest create(@Valid @RequestBody HrRequestCreate request) {
+    public HrRequest create(
+            @Valid @RequestBody HrRequestCreate request,
+            @RequestHeader("X-Employee-Id") Long requesterId,
+            @RequestHeader("X-Authenticated-Role") String requesterRole
+    ) {
+        assertCanCreateForEmployee(request.getEmployeeId(), requesterId, requesterRole);
         return service.create(request);
     }
 
@@ -42,8 +48,11 @@ public class HrRequestController {
     @PostMapping("/hiring")
     @ResponseStatus(HttpStatus.CREATED)
     public HrRequest createHiring(
-            @Valid @RequestBody HiringRequestCreate request
+            @Valid @RequestBody HiringRequestCreate request,
+            @RequestHeader("X-Employee-Id") Long requesterId,
+            @RequestHeader("X-Authenticated-Role") String requesterRole
     ) {
+        assertHrOnly(requesterRole);
         return service.createHiring(request);
     }
 
@@ -51,8 +60,11 @@ public class HrRequestController {
     @PostMapping("/transfers")
     @ResponseStatus(HttpStatus.CREATED)
     public HrRequest createTransfer(
-            @Valid @RequestBody TransferRequestCreate request
+            @Valid @RequestBody TransferRequestCreate request,
+            @RequestHeader("X-Employee-Id") Long requesterId,
+            @RequestHeader("X-Authenticated-Role") String requesterRole
     ) {
+        assertHrOnly(requesterRole);
         return service.createTransfer(request);
     }
 
@@ -60,8 +72,11 @@ public class HrRequestController {
     @PostMapping("/increases")
     @ResponseStatus(HttpStatus.CREATED)
     public HrRequest createIncrease(
-            @Valid @RequestBody IncreaseRequestCreate request
+            @Valid @RequestBody IncreaseRequestCreate request,
+            @RequestHeader("X-Employee-Id") Long requesterId,
+            @RequestHeader("X-Authenticated-Role") String requesterRole
     ) {
+        assertHrOnly(requesterRole);
         return service.createIncrease(request);
     }
 
@@ -69,8 +84,11 @@ public class HrRequestController {
     @PostMapping("/dismissals")
     @ResponseStatus(HttpStatus.CREATED)
     public HrRequest createDismissal(
-            @Valid @RequestBody DismissalRequestCreate request
+            @Valid @RequestBody DismissalRequestCreate request,
+            @RequestHeader("X-Employee-Id") Long requesterId,
+            @RequestHeader("X-Authenticated-Role") String requesterRole
     ) {
+        assertHrOnly(requesterRole);
         return service.createDismissal(request);
     }
 
@@ -78,8 +96,11 @@ public class HrRequestController {
     @PostMapping("/vacations")
     @ResponseStatus(HttpStatus.CREATED)
     public HrRequest createVacation(
-            @Valid @RequestBody VacationRequestCreate request
+            @Valid @RequestBody VacationRequestCreate request,
+            @RequestHeader("X-Employee-Id") Long requesterId,
+            @RequestHeader("X-Authenticated-Role") String requesterRole
     ) {
+        assertCanCreateForEmployee(request.getEmployeeId(), requesterId, requesterRole);
         return service.createVacation(request);
     }
 
@@ -87,8 +108,11 @@ public class HrRequestController {
     @PostMapping("/sick-leaves")
     @ResponseStatus(HttpStatus.CREATED)
     public HrRequest createSickLeave(
-            @Valid @RequestBody SickLeaveRequestCreate request
+            @Valid @RequestBody SickLeaveRequestCreate request,
+            @RequestHeader("X-Employee-Id") Long requesterId,
+            @RequestHeader("X-Authenticated-Role") String requesterRole
     ) {
+        assertCanCreateForEmployee(request.getEmployeeId(), requesterId, requesterRole);
         return service.createSickLeave(request);
     }
 
@@ -117,5 +141,20 @@ public class HrRequestController {
     @PostMapping("/{id}/reject")
     public HrRequest reject(@PathVariable @Positive Long id) {
         return service.reject(id);
+    }
+
+    private void assertCanCreateForEmployee(Long targetEmployeeId, Long requesterId, String role) {
+        if ("HR".equals(role)) return;
+        if (!"EMPLOYEE".equals(role) || requesterId == null || !requesterId.equals(targetEmployeeId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Сотрудник может создавать заявку только на своё имя");
+        }
+    }
+
+    private void assertHrOnly(String role) {
+        if (!"HR".equals(role)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Операция доступна только HR");
+        }
     }
 }

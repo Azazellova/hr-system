@@ -77,7 +77,8 @@ public class AuthController {
                 authService.getTemporaryPassword(employeeId);
 
         return ResponseEntity.ok(
-                Map.of("temporaryPassword", temporaryPassword)
+                Map.of("login", authService.getLogin(employeeId),
+                        "temporaryPassword", temporaryPassword)
         );
     }
 
@@ -147,15 +148,22 @@ public class AuthController {
         boolean isEmployee = authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .anyMatch("ROLE_EMPLOYEE"::equals);
-        if (!isHr && !isEmployee) {
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch("ROLE_ADMIN"::equals);
+        if (!isHr && !isEmployee && !isAdmin) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-        Long roleId = isHr ? RoleConstants.HR : RoleConstants.EMPLOYEE;
+        Long roleId = isHr ? RoleConstants.HR
+                : isAdmin ? RoleConstants.ADMIN : RoleConstants.EMPLOYEE;
 
         boolean allowed = accessService.checkAccess(employeeId, roleId, method, path);
 
         if (allowed) {
-            return ResponseEntity.noContent().build();
+            String role = isHr ? "HR" : isAdmin ? "ADMIN" : "EMPLOYEE";
+            return ResponseEntity.noContent()
+                    .header("X-Authenticated-Role", role)
+                    .build();
         }
 
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();

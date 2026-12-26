@@ -75,6 +75,8 @@ public class SessionAuthFilter extends OncePerRequestFilter {
                 ? "ROLE_HR"
                 : user.getRoleId().equals(RoleConstants.EMPLOYEE)
                 ? "ROLE_EMPLOYEE"
+                : user.getRoleId().equals(RoleConstants.ADMIN)
+                ? "ROLE_ADMIN"
                 : null;
 
         if (role == null) {

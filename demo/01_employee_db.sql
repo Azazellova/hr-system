@@ -3,6 +3,8 @@
 BEGIN;
 TRUNCATE TABLE worktime, employee RESTART IDENTITY CASCADE;
 
+ALTER TABLE employee ALTER COLUMN is_archived SET DEFAULT false;
+
 INSERT INTO employee
 (employee_id, last_name, first_name, middle_name, birth_date, phone, email, address,
  department_id, position_id, employment_date, dismissal_date, employment_status,

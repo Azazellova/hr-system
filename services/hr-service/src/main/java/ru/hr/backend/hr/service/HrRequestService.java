@@ -90,7 +90,7 @@ public class HrRequestService {
 
         HrRequest request = new HrRequest();
         request.setType(input.getType());
-        request.setEmployeeId(input.getEmployeeId());
+        request.setEmployeeId(input.getType() == HrRequestType.HIRING ? null : input.getEmployeeId());
         request.setDepartmentId(input.getDepartmentId());
         request.setPositionId(input.getPositionId());
         if (input.getType() == HrRequestType.HIRING) {
@@ -135,12 +135,6 @@ public class HrRequestService {
         if (input.getAddress() == null || input.getAddress().isBlank()) {
             throw new IllegalArgumentException(
                     "Для приема необходимо указать адрес кандидата"
-            );
-        }
-
-        if (input.getStartDate().isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException(
-                    "Дата приема не может быть в будущем"
             );
         }
 
@@ -226,9 +220,16 @@ public class HrRequestService {
 
     @Transactional
     public HrRequest createVacation(VacationRequestCreate input) {
+        System.out.println("VACATION: employeeId = " + input.getEmployeeId());
+        System.out.println("VACATION: startDate = " + input.getStartDate());
+        System.out.println("VACATION: endDate = " + input.getEndDate());
+        System.out.println("VACATION: reason = " + input.getReason());
+
         validateReason(input.getReason());
         validateEmployee(input.getEmployeeId());
         validatePeriod(input.getStartDate(), input.getEndDate());
+
+        System.out.println("VACATION: validation passed");
 
         HrRequest request = new HrRequest();
         request.setType(HrRequestType.VACATION);
@@ -278,7 +279,8 @@ public class HrRequestService {
         return repository.findByEmployeeIdOrderByCreatedAtDesc(employeeId);
     }
 
-    @Transactional
+    // Без общей транзакции: ID созданного сотрудника должен сохраниться,
+    // даже если следующий шаг упадёт, иначе повтор создаст дубликат.
     public HrRequest approve(Long id) {
 
         HrRequest request = getById(id);
@@ -299,13 +301,17 @@ public class HrRequestService {
 
         strategy.approve(request);
 
+        AuthAccountResponse account = null;
+
         if (request.getType() == HrRequestType.HIRING) {
+
+            request = repository.save(request);
 
             // Создаём кадровые документы
             hiringDocuments.createDocuments(request);
 
             // Создаём учётную запись сотрудника
-            AuthAccountResponse account =
+            account =
                     authService.createEmployeeAccount(request.getEmployeeId());
 
             if (account == null) {
@@ -313,10 +319,6 @@ public class HrRequestService {
                         "Auth-service не вернул данные учётной записи"
                 );
             }
-
-            // Передаём HR логин и временный пароль
-            request.setAccountLogin(account.getLogin());
-            request.setTemporaryPassword(account.getTemporaryPassword());
 
         } else if (request.getType() == HrRequestType.INCREASE) {
 
@@ -337,7 +339,13 @@ public class HrRequestService {
 
         request.setStatus(HrRequestStatus.COMPLETED);
 
-        return repository.save(request);
+        HrRequest saved = repository.save(request);
+        // Поля @Transient заполняем после сохранения, чтобы они попали в ответ
+        if (account != null) {
+            saved.setAccountLogin(account.getLogin());
+            saved.setTemporaryPassword(account.getTemporaryPassword());
+        }
+        return saved;
     }
 
     @Transactional
@@ -463,9 +471,6 @@ public class HrRequestService {
             }
             if (input.getAddress() == null || input.getAddress().isBlank()) {
                 throw new IllegalArgumentException("Для приема необходимо указать адрес кандидата");
-            }
-            if (input.getStartDate() != null && input.getStartDate().isAfter(LocalDate.now())) {
-                throw new IllegalArgumentException("Дата приема не может быть в будущем");
             }
         }
 

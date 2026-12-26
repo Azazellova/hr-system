@@ -78,10 +78,10 @@ public class SecurityConfig {
                         ).hasRole("HR")
 
                         .requestMatchers(HttpMethod.POST, "/auth/logout")
-                        .hasAnyRole("HR", "EMPLOYEE")
+                        .hasAnyRole("HR", "EMPLOYEE", "ADMIN")
 
                         .requestMatchers(HttpMethod.POST, "/auth/change-password")
-                        .hasAnyRole("HR", "EMPLOYEE")
+                        .hasAnyRole("HR", "EMPLOYEE", "ADMIN")
 
                         .anyRequest().authenticated()
                 )

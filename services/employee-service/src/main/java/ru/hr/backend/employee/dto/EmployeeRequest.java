@@ -3,7 +3,6 @@ package ru.hr.backend.employee.dto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Past;
-import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -67,10 +66,8 @@ public class EmployeeRequest {
     @Positive(message = "positionId должен быть положительным")
     private Long positionId;
 
-    @PastOrPresent(message = "Дата приема не может быть в будущем")
     private LocalDate employmentDate;
 
-    @PastOrPresent(message = "Дата увольнения не может быть в будущем")
     private LocalDate dismissalDate;
 
     @Size(max = 50, message = "Статус не должен превышать 50 символов")

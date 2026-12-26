@@ -7,11 +7,18 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientResponseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
@@ -95,6 +102,23 @@ public class GlobalExceptionHandler {
         );
     }
 
+    /** Ошибка соседнего сервиса: передаём причину клиенту вместо безликого 500. */
+    @ExceptionHandler(RestClientResponseException.class)
+    public ResponseEntity<Map<String, Object>> handleDownstream(RestClientResponseException exception) {
+        LOG.error("Ошибка вызова сервиса: {}", exception.getMessage(), exception);
+        int code = exception.getStatusCode().value();
+        int status = code == 400 || code == 404 || code == 409 ? code : 502;
+        return ResponseEntity.status(status).body(response(status, "Service error",
+                "Связанный сервис вернул ошибку " + code + ": " + exception.getResponseBodyAsString()));
+    }
+
+    @ExceptionHandler(ResourceAccessException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public Map<String, Object> handleUnavailable(ResourceAccessException exception) {
+        LOG.error("Сервис недоступен", exception);
+        return response(503, "Service unavailable", "Один из сервисов недоступен: " + exception.getMessage());
+    }
+
     private Map<String, Object> response(
             int status,
             String error,
@@ -106,6 +130,7 @@ public class GlobalExceptionHandler {
         response.put("status", status);
         response.put("error", error);
         response.put("details", details);
+        response.put("message", details instanceof String text ? text : String.valueOf(details));
 
         return response;
     }

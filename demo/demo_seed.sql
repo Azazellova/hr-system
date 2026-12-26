@@ -1,5 +1,7 @@
 ﻿-- Demo data
 BEGIN;
+ALTER TABLE employee ALTER COLUMN is_archived SET DEFAULT false;
+
 INSERT INTO employee (employee_id, last_name, first_name, middle_name, birth_date,
                       phone, email, department_id, position_id, employment_date, employment_status,
                       work_schedule, is_active) VALUES

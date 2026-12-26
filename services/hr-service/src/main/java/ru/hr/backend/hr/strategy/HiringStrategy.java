@@ -8,6 +8,7 @@ import ru.hr.backend.clients.employee.EmployeeServiceClient;
 import ru.hr.backend.hr.entity.HrRequest;
 import ru.hr.backend.hr.entity.HrRequestType;
 
+import ru.hr.backend.accounting.PayrollService;
 import java.time.LocalDate;
 
 @Component
@@ -15,7 +16,10 @@ public class HiringStrategy implements HrRequestStrategy {
 
     private final EmployeeServiceClient employeeService;
 
-    public HiringStrategy(EmployeeServiceClient employeeService) {
+    private final PayrollService payroll;
+
+    public HiringStrategy(EmployeeServiceClient employeeService, PayrollService payroll) {
+        this.payroll = payroll;
         this.employeeService = employeeService;
     }
 
@@ -26,6 +30,14 @@ public class HiringStrategy implements HrRequestStrategy {
 
     @Override
     public void approve(HrRequest request) {
+
+        // Проверяем оклад ДО создания сотрудника
+        payroll.getContractSalary(request.getPositionId());
+
+        // Повторное согласование после сбоя: сотрудник уже создан
+        if (request.getEmployeeId() != null) {
+            return;
+        }
 
         EmployeeRequest employee = new EmployeeRequest();
 
@@ -48,6 +60,7 @@ public class HiringStrategy implements HrRequestStrategy {
 
         employee.setWorkSchedule(request.getWorkSchedule());
         employee.setIsActive(true);
+        employee.setEmploymentStatus("ACTIVE");
 
         EmployeeResponse created =
                 employeeService.createEmployee(employee);

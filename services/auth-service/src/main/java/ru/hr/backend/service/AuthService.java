@@ -135,6 +135,13 @@ public class AuthService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public String getLogin(Long employeeId) {
+        return authUserRepository.findById(employeeId)
+                .orElseThrow(() -> new IllegalArgumentException("Пользователь не найден"))
+                .getLogin();
+    }
+
     // Получение временного пароля сотрудника
     @Transactional(readOnly = true)
     public String getTemporaryPassword(Long employeeId) {

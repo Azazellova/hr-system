@@ -93,6 +93,10 @@ public class PersonnelService {
                 current.getEmploymentStatus(),
                 current.getIsActive()
         );
+        // Повтор после сбоя: уже уволен этой же датой, только завершаем архивирование
+        if ("DISMISSED".equals(state.status()) && dismissalDate.equals(current.getDismissalDate())) {
+            return employeeService.archiveEmployee(employeeId);
+        }
         state.dismiss();
 
         EmployeeRequest request = toRequest(current);

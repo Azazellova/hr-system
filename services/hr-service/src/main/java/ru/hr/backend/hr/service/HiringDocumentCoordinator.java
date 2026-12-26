@@ -10,6 +10,7 @@ import ru.hr.backend.clients.document.dto.HiringDocumentRequest;
 import ru.hr.backend.clients.document.DocumentServiceClient;
 import ru.hr.backend.hr.entity.HrRequest;
 import java.time.LocalDate;
+import org.springframework.web.client.HttpClientErrorException;
 
 /** Связывает согласованную заявку с бухгалтерским адаптером и сервисом документов. */
 @Service
@@ -35,9 +36,13 @@ public class HiringDocumentCoordinator {
         if (!position.departmentId().equals(department.id())) throw new IllegalArgumentException("Должность не относится к подразделению");
         String fullName = String.join(" ", request.getLastName(), request.getFirstName(),
                 request.getMiddleName() == null ? "" : request.getMiddleName()).trim();
+        try {
         documents.createHiringDocuments(new HiringDocumentRequest(
                 request.getEmployeeId(), request.getId(), fullName, department.name(), position.name(),
                 request.getStartDate() == null ? LocalDate.now() : request.getStartDate(),
                 payroll.getContractSalary(request.getPositionId()), employerName, "ТД-" + request.getId()));
+        } catch (HttpClientErrorException.Conflict alreadyCreated) {
+            // Документы созданы при предыдущей попытке согласования
+        }
     }
 }

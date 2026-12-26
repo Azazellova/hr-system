@@ -43,6 +43,12 @@ class AccessServiceTest {
         assertFalse(service.checkAccess(15L, 2L, "GET", "/hr/requests/employee/25"));
     }
 
+    @Test void checkAccess_ManagerReadsEmployeeFromManagedDepartment_AllowsRequest() {
+        when(organization.getManagedDepartmentIds(15L)).thenReturn(java.util.List.of(3L));
+        when(employees.getDepartmentId(25L)).thenReturn(3L);
+        assertTrue(service.checkAccess(15L, 2L, "GET", "/employees/25"));
+    }
+
     @Test void checkAccess_EmployeeWritesData_DeniesRequest() {
         assertFalse(service.checkAccess(15L, 2L, "POST", "/employees/15"));
     }
@@ -54,5 +60,37 @@ class AccessServiceTest {
     @Test void checkAccess_OrganizationServiceUnavailable_DeniesRequest() {
         when(organization.getManagedDepartmentIds(15L)).thenThrow(new RestClientException("service unavailable"));
         assertFalse(service.checkAccess(15L, 2L, "GET", "/employees/25"));
+    }
+
+    @Test void checkAccess_EmployeeReadsDepartmentDirectory_AllowsRequest() {
+        assertTrue(service.checkAccess(15L, 2L, "GET", "/departments"));
+    }
+
+    @Test void checkAccess_EmployeeReadsDepartmentTree_AllowsRequest() {
+        assertTrue(service.checkAccess(15L, 2L, "GET", "/departments/tree"));
+    }
+
+    @Test void checkAccess_EmployeeReadsPositionsWithDepartmentFilter_AllowsRequest() {
+        assertTrue(service.checkAccess(15L, 2L, "GET", "/positions?departmentId=3"));
+    }
+
+    @Test void checkAccess_EmployeeCreatesOwnSickLeave_AllowsRequest() {
+        assertTrue(service.checkAccess(15L, 2L, "POST", "/hr/requests/sick-leaves"));
+    }
+
+    @Test void checkAccess_EmployeeCreatesOwnVacation_AllowsRequest() {
+        assertTrue(service.checkAccess(15L, 2L, "POST", "/hr/requests/vacations"));
+    }
+
+    @Test void checkAccess_EmployeeCannotCreateHiringRequest_DeniesRequest() {
+        assertFalse(service.checkAccess(15L, 2L, "POST", "/hr/requests/hiring"));
+    }
+
+    @Test void checkAccess_AdminCanManageOrganization_AllowsRequest() {
+        assertTrue(service.checkAccess(4L, 4L, "POST", "/departments"));
+    }
+
+    @Test void checkAccess_AdminCannotApproveHrRequest_DeniesRequest() {
+        assertFalse(service.checkAccess(4L, 4L, "POST", "/hr/requests/12/approve"));
     }
 }

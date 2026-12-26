@@ -104,14 +104,22 @@ http {
     }
 
     location /hr/ {
-      auth_request /_auth;
-      proxy_pass http://hr_api;
-      proxy_set_header Host $host;
-      proxy_set_header Authorization $http_authorization;
-      proxy_set_header X-Employee-Id $http_x_employee_id;
-      proxy_set_header X-Session-Id $http_x_session_id;
-      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-      proxy_set_header X-Forwarded-Proto $scheme;
+        auth_request /_auth;
+
+        # Получаем роль из ответа Auth Service
+        auth_request_set $authenticated_role $upstream_http_x_authenticated_role;
+
+        proxy_pass http://hr_api;
+        proxy_set_header Host $host;
+        proxy_set_header Authorization $http_authorization;
+        proxy_set_header X-Employee-Id $http_x_employee_id;
+        proxy_set_header X-Session-Id $http_x_session_id;
+
+        # Передаём роль в HR Service
+        proxy_set_header X-Authenticated-Role $authenticated_role;
+
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location /api/ {
